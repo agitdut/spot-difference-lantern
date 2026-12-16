@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Twin Lanterns — Spot the Difference</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+    background: radial-gradient(1200px 700px at 50% -10%, #2b2350 0%, #171233 55%, #0d0a24 100%);
+    color: #f6ecd7; min-height: 100vh; overflow-x: hidden;
+    user-select: none; -webkit-user-select: none;
+  }
+  #wrap { width: 1220px; max-width: 99vw; margin: 0 auto; padding: 10px 8px 14px; }
+  header { display: flex; align-items: center; gap: 14px; }
+  h1 { font-size: 30px; letter-spacing: .5px; color: #ffd98a; text-shadow: 0 2px 0 #7a4a12, 0 4px 14px rgba(255,170,60,.35); white-space: nowrap; }
+  h1 .twin { color: #8fe3d4; text-shadow: 0 2px 0 #14524a, 0 4px 14px rgba(80,220,200,.35); }
+  #sceneName { font-size: 16px; color: #cfc4f5; font-style: italic; white-space: nowrap; }
+  .spacer { flex: 1; }
+  .pill {
+    background: linear-gradient(180deg, #342a63, #241c4a); border: 2px solid #57489b;
+    border-radius: 14px; padding: 5px 14px; text-align: center; min-width: 92px;
+    box-shadow: 0 3px 0 #120d2e, inset 0 1px 0 rgba(255,255,255,.18);
+  }
+  .pill .lab { font-size: 10px; letter-spacing: 2px; color: #b7a9e8; text-transform: uppercase; }
+  .pill .val { font-size: 24px; font-weight: 800; line-height: 1.05; }
+  #leftPill { border-color: #ffb340; background: linear-gradient(180deg, #6b4310, #4a2c08); min-width: 128px; }
+  #leftPill .lab { color: #ffd98a; }
+  #leftPill .val { font-size: 30px; color: #fff3d6; }
+  #timerPill.danger { border-color: #ff5a5a; background: linear-gradient(180deg, #6e1d1d, #471010); animation: pulse .6s infinite alternate; }
+  @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.06); } }
+  #timebar { height: 12px; margin: 9px 2px 8px; background: #120d2e; border: 2px solid #57489b; border-radius: 8px; overflow: hidden; }
+  #timefill { height: 100%; width: 100%; background: linear-gradient(90deg, #ff9d2e, #ffd23e, #7be495); border-radius: 6px; transition: width .2s linear; }
+  #timefill.low { background: linear-gradient(90deg, #d92b2b, #ff7a3e); }
+  #boards { display: flex; gap: 14px; justify-content: center; }
+  .board { position: relative; }
+  .board .tag {
+    position: absolute; top: 8px; left: 10px; z-index: 3; font-size: 12px; font-weight: 800;
+    letter-spacing: 2px; padding: 3px 10px; border-radius: 999px;
+    background: rgba(13,10,36,.78); border: 1.5px solid rgba(255,217,138,.75); color: #ffd98a;
+  }
+  canvas.panel {
+    display: block; width: 592px; height: 548px; max-width: 48.5vw;
+    border: 4px solid #8a6a2f; border-radius: 14px; cursor: crosshair;
+    box-shadow: 0 10px 28px rgba(0,0,0,.55), inset 0 0 0 2px #2b1d08; background: #1b1440;
+  }
+  canvas.panel.shake { animation: shake .32s; }
+  @keyframes shake { 20% { transform: translateX(-6px); } 45% { transform: translateX(6px); } 70% { transform: translateX(-4px); } 90% { transform: translateX(3px); } }
+  #below { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+  #pips { display: flex; gap: 6px; align-items: center; }
+  .pip { width: 26px; height: 26px; border-radius: 50%; border: 2.5px dashed #8f7fd6; display: grid; place-items: center; font-size: 15px; color: transparent; background: rgba(20,14,50,.7); }
+  .pip.found { border: 2.5px solid #57e389; background: #14532d; color: #b9ffd2; box-shadow: 0 0 10px rgba(87,227,137,.55); }
+  #msg { flex: 1; text-align: center; font-size: 19px; font-weight: 700; color: #ffe9b8; min-height: 24px; text-shadow: 0 2px 6px rgba(0,0,0,.6); }
+  button {
+    font: inherit; font-weight: 800; font-size: 16px; color: #2b1d08; cursor: pointer;
+    background: linear-gradient(180deg, #ffd98a, #ffb340); border: 2px solid #8a6a2f;
+    border-radius: 12px; padding: 8px 16px; box-shadow: 0 4px 0 #6b4d15;
+  }
+  button:active { transform: translateY(3px); box-shadow: 0 1px 0 #6b4d15; }
+  button:disabled { filter: grayscale(.8) brightness(.75); cursor: default; }
+  button.ghost { background: linear-gradient(180deg, #453a7d, #2e2560); color: #e8e0ff; border-color: #57489b; box-shadow: 0 4px 0 #171233; }
+  #help { text-align: center; margin-top: 8px; font-size: 13.5px; color: #a99bd8; }
+  #help b { color: #e8e0ff; }
+  #overlay {
+    position: fixed; inset: 0; display: none; place-items: center; z-index: 9;
+    background: rgba(9,6,26,.62); backdrop-filter: blur(2px);
+  }
+  #overlay.show { display: grid; }
+  #card {
+    background: linear-gradient(180deg, #382d6e, #221a4e); border: 3px solid #ffb340; border-radius: 22px;
+    padding: 30px 46px; text-align: center; box-shadow: 0 24px 60px rgba(0,0,0,.7); max-width: 560px;
+  }
+  #card h2 { font-size: 40px; color: #ffd98a; margin-bottom: 8px; }
+  #card p { font-size: 18px; color: #e8e0ff; margin-bottom: 6px; line-height: 1.45; }
+  #card .big { font-size: 26px; font-weight: 800; color: #8fe3d4; margin: 10px 0 16px; }
+  #combo { color: #ff9d5c; font-weight: 800; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <header>
+    <h1>🏮 Twin <span class="twin">Lanterns</span></h1>
+    <div id="sceneName">Scene 1 · Lantern Night Market</div>
+    <div class="spacer"></div>
+    <div class="pill" id="leftPill"><div class="lab">Still hidden</div><div class="val" id="leftVal">8 left</div></div>
+    <div class="pill" id="timerPill"><div class="lab">Time</div><div class="val" id="timerVal">2:00</div></div>
+    <div class="pill"><div class="lab">Score</div><div class="val" id="scoreVal">0</div></div>
+    <div class="pill"><div class="lab">Combo</div><div class="val" id="combo">×1</div></div>
+  </header>
+  <div id="timebar"><div id="timefill"></div></div>
+  <div id="boards">
+    <div class="board"><div class="tag">ORIGINAL</div><canvas class="panel" id="leftCanvas" width="592" height="548"></canvas></div>
+    <div class="board"><div class="tag">TWIN</div><canvas class="panel" id="rightCanvas" width="592" height="548"></canvas></div>
+  </div>
+  <div id="below">
+    <div id="pips"></div>
+    <div id="msg">Click a spot that differs — on either picture!</div>
+    <button id="hintBtn">💡 Hint (<span id="hintCount">3</span>)</button>
+    <button id="muteBtn" class="ghost">🔊</button>
+    <button id="restartBtn" class="ghost">↻ Restart</button>
+  </div>
+  <div id="help">Mouse: <b>click</b> a difference on either panel · Wrong click: <b>−5s</b> · Keys: <b>arrows</b> move ring, <b>Enter</b> mark, <b>H</b> hint, <b>P</b> pause, <b>R</b> restart, <b>M</b> mute · Find them all before the lanterns dim!</div>
+</div>
+<div id="overlay"><div id="card">
+  <h2 id="cardTitle">Scene clear!</h2>
+  <p id="cardText"></p>
+  <div class="big" id="cardBig"></div>
+  <button id="cardBtn">Next scene →</button>
+</div></div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
